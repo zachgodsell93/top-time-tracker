@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tempo Timer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header>
+        <div class="mark">T</div>
+        <div>
+          <h1>Tempo</h1>
+          <p id="status">Loading</p>
+        </div>
+      </header>
+
+      <section id="offline" class="notice hidden">
+        Configure extension/config.js with your Supabase URL and anon key.
+      </section>
+
+      <form id="login-form" class="stack hidden">
+        <label>
+          Email
+          <input name="email" type="email" autocomplete="email" required />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit">Sign in</button>
+      </form>
+
+      <section id="timer-form" class="stack hidden">
+        <label>
+          Project
+          <select id="project-select"></select>
+        </label>
+        <label>
+          Task
+          <select id="task-select"></select>
+        </label>
+        <label>
+          Notes
+          <textarea id="notes" rows="3" placeholder="What are you working on?"></textarea>
+        </label>
+        <div class="timer-row">
+          <span id="clock">0:00</span>
+          <div class="actions">
+            <button id="start-button" type="button">Start timer</button>
+            <button id="cancel-button" class="secondary" type="button">Cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="running-view" class="stack hidden">
+        <div class="running-card">
+          <p id="running-project"></p>
+          <strong id="running-task"></strong>
+          <span id="running-clock">0:00</span>
+        </div>
+        <button id="stop-button" type="button">Stop timer</button>
+      </section>
+
+      <footer>
+        <button id="logout-button" class="link hidden" type="button">Sign out</button>
+      </footer>
+    </main>
+    <script src="config.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
