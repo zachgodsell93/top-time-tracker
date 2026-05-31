@@ -4,7 +4,6 @@ import { Plus } from "lucide-react"
 
 import { upsertProjectTaskAction } from "@/app/actions/workspace"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -26,7 +25,7 @@ export function ProjectTaskAssignmentForm({
   return (
     <form
       action={upsertProjectTaskAction}
-      className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-[1fr_150px_120px_auto]"
+      className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-[1fr_150px_180px_auto]"
     >
       <input name="project_id" type="hidden" value={projectId} />
       <Field>
@@ -48,9 +47,18 @@ export function ProjectTaskAssignmentForm({
         <FieldLabel>Rate override</FieldLabel>
         <Input min="0" name="hourly_rate" step="0.01" type="number" />
       </Field>
-      <Field orientation="horizontal" className="pt-6">
-        <Checkbox defaultChecked name="is_billable" />
-        <FieldLabel>Billable</FieldLabel>
+      <Field>
+        <FieldLabel>Billable override</FieldLabel>
+        <Select defaultValue="inherit" name="billable_override">
+          <SelectTrigger className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="start">
+            <SelectItem value="inherit">Use defaults</SelectItem>
+            <SelectItem value="billable">Billable</SelectItem>
+            <SelectItem value="non_billable">Non-billable</SelectItem>
+          </SelectContent>
+        </Select>
       </Field>
       <div className="flex items-end">
         <Button type="submit" variant="outline">

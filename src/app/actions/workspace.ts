@@ -410,6 +410,9 @@ export async function archiveProjectAction(formData: FormData) {
 export async function upsertProjectTaskAction(formData: FormData) {
   const { supabase, user } = await requireUser()
   const schema = z.object({
+    billable_override: z
+      .enum(["inherit", "billable", "non_billable"])
+      .default("inherit"),
     hourly_rate: optionalNumber,
     project_id: z.string().uuid(),
     task_id: z.string().uuid(),
@@ -430,7 +433,10 @@ export async function upsertProjectTaskAction(formData: FormData) {
   const { error } = await supabase.from("project_tasks").upsert(
     {
       hourly_rate: values.hourly_rate,
-      is_billable: isChecked(formData, "is_billable"),
+      is_billable:
+        values.billable_override === "inherit"
+          ? null
+          : values.billable_override === "billable",
       project_id: values.project_id,
       task_id: values.task_id,
     },

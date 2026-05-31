@@ -3,6 +3,6 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "build": "node -e \"console.log('MV3 extension is plain JS; load the extension directory unpacked.')\""
+    "build": "node scripts/build.mjs"
   }
 }

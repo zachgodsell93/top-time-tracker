@@ -11,11 +11,16 @@ import { ProjectFormDialog } from "@/components/forms/project-form-dialog"
 import { ProjectTaskAssignmentForm } from "@/components/forms/project-task-assignment-form"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -210,17 +215,25 @@ export default async function ProjectDetailPage({
                         step="0.01"
                         type="number"
                       />
-                      <Field orientation="horizontal" className="w-auto pt-1">
-                        <Checkbox
-                          defaultChecked={
-                            link.is_billable ??
-                            link.tasks?.is_billable_default ??
-                            true
-                          }
-                          name="is_billable"
-                        />
-                        <FieldLabel className="sr-only">Billable</FieldLabel>
-                      </Field>
+                      <Select
+                        defaultValue={
+                          link.is_billable === null
+                            ? "inherit"
+                            : link.is_billable
+                              ? "billable"
+                              : "non_billable"
+                        }
+                        name="billable_override"
+                      >
+                        <SelectTrigger className="w-40">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="start">
+                          <SelectItem value="inherit">Use defaults</SelectItem>
+                          <SelectItem value="billable">Billable</SelectItem>
+                          <SelectItem value="non_billable">Non-billable</SelectItem>
+                        </SelectContent>
+                      </Select>
                       <Button size="sm" type="submit" variant="outline">
                         Save
                       </Button>

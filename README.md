@@ -62,7 +62,7 @@ npm run build
 
 ## Chrome Extension
 
-Update `extension/config.js` with the same Supabase URL and anon key, then load the `extension/` directory unpacked from `chrome://extensions`. The extension stores the Supabase session in `chrome.storage.local`, starts/stops timers in the same `time_entries` table, and updates the toolbar badge while a timer is running.
+Update `extension/config.js` with the same Supabase URL and anon key, run `npm --prefix extension run build`, then load `extension/dist/` unpacked from `chrome://extensions`. The extension stores the Supabase session in `chrome.storage.local`, starts/stops timers in the same `time_entries` table, and updates the toolbar badge while a timer is running.
 
 ## Deployment
 
