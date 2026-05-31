@@ -13,7 +13,6 @@ import {
   type TaskOption,
 } from "@/components/forms/project-task-picker"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -88,21 +87,16 @@ export function ManualEntryDialog({
               </Field>
             </div>
             <ProjectTaskPicker
+              defaultBillable={entry?.is_billable}
               defaultProjectId={entry?.project_id}
               defaultTaskId={entry?.task_id}
+              includeBillableToggle
               projects={projects}
               tasks={tasks}
             />
             <Field>
               <FieldLabel>Notes</FieldLabel>
               <Textarea defaultValue={entry?.notes ?? ""} name="notes" rows={3} />
-            </Field>
-            <Field orientation="horizontal">
-              <Checkbox
-                defaultChecked={entry?.is_billable ?? true}
-                name="is_billable"
-              />
-              <FieldLabel>Billable</FieldLabel>
             </Field>
           </FieldGroup>
           <DialogFooter>

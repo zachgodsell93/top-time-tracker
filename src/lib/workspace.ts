@@ -36,6 +36,7 @@ export function buildPickerOptions(
   projectTasks: Tables<"project_tasks">[]
 ) {
   const activeProjects = projects.filter((project) => !project.archived)
+  const projectById = new Map(projects.map((project) => [project.id, project]))
   const taskById = new Map(tasks.map((task) => [task.id, task]))
   const projectOptions = activeProjects.map((project) => ({
     color: project.color,
@@ -48,14 +49,30 @@ export function buildPickerOptions(
       if (!task || task.archived) {
         return null
       }
+      const project = projectById.get(link.project_id)
+      const isBillableDefault =
+        project?.billing_type !== "non_billable" &&
+        (link.is_billable ??
+          task.is_billable_default ??
+          project?.is_billable_default ??
+          true)
+
       return {
         id: task.id,
+        isBillableDefault,
         label: task.name,
         projectId: link.project_id,
       }
     })
-    .filter((task): task is { id: string; label: string; projectId: string } =>
-      Boolean(task)
+    .filter(
+      (
+        task
+      ): task is {
+        id: string
+        isBillableDefault: boolean
+        label: string
+        projectId: string
+      } => Boolean(task)
     )
 
   return { projectOptions, taskOptions }

@@ -2,7 +2,7 @@ import "server-only"
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 
-import { getServiceRoleEnv } from "@/lib/env"
+import { getServiceRoleEnv } from "@/lib/server-env"
 import type { Database } from "@/types/database.types"
 
 export function createServiceRoleClient() {

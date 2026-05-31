@@ -82,4 +82,5 @@
 - [x] `npm run typecheck`
 - [x] `npm run test`
 - [x] `npm run build`
+- [x] Supabase migration SQL validated against a temporary local Postgres cluster with Supabase auth/storage/vault stubs
 - [ ] Supabase migration applied against a real linked project

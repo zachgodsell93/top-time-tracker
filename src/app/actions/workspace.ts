@@ -33,8 +33,9 @@ const requiredNumber = z.preprocess(
 )
 
 function isChecked(formData: FormData, name: string) {
-  const value = formData.get(name)
-  return value === "on" || value === "true" || value === "1"
+  return formData
+    .getAll(name)
+    .some((value) => value === "on" || value === "true" || value === "1")
 }
 
 async function logActivity(
@@ -429,9 +430,7 @@ export async function upsertProjectTaskAction(formData: FormData) {
   const { error } = await supabase.from("project_tasks").upsert(
     {
       hourly_rate: values.hourly_rate,
-      is_billable: formData.has("is_billable")
-        ? isChecked(formData, "is_billable")
-        : null,
+      is_billable: isChecked(formData, "is_billable"),
       project_id: values.project_id,
       task_id: values.task_id,
     },
@@ -673,7 +672,7 @@ export async function updateTimeEntryAction(formData: FormData) {
 
   const { data: entry } = await supabase
     .from("time_entries")
-    .select("locked")
+    .select("hourly_rate_snapshot,is_billable,locked,project_id,task_id")
     .eq("id", values.id)
     .eq("user_id", user.id)
     .single()
@@ -682,13 +681,24 @@ export async function updateTimeEntryAction(formData: FormData) {
     throw new Error("Locked entries cannot be edited")
   }
 
+  const requestedBillable = formData.has("is_billable")
+    ? isChecked(formData, "is_billable")
+    : defaults.isBillable
+  const changedBillableContext =
+    entry?.project_id !== values.project_id ||
+    entry?.task_id !== values.task_id ||
+    entry?.is_billable !== requestedBillable
+  const hourlyRateSnapshot = changedBillableContext
+    ? requestedBillable
+      ? defaults.hourlyRate
+      : 0
+    : Number(entry?.hourly_rate_snapshot ?? defaults.hourlyRate)
+
   const { error } = await supabase
     .from("time_entries")
     .update({
-      hourly_rate_snapshot: defaults.hourlyRate,
-      is_billable: formData.has("is_billable")
-        ? isChecked(formData, "is_billable")
-        : defaults.isBillable,
+      hourly_rate_snapshot: hourlyRateSnapshot,
+      is_billable: requestedBillable,
       notes: values.notes,
       project_id: values.project_id,
       seconds,
