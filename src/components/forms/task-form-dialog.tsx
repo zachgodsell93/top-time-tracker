@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { Pencil, Plus } from "lucide-react"
 
 import { createTaskAction, updateTaskAction } from "@/app/actions/workspace"
@@ -19,9 +20,20 @@ import type { TaskRow } from "@/lib/workspace"
 
 export function TaskFormDialog({ task }: { task?: TaskRow }) {
   const editing = Boolean(task)
+  const [open, setOpen] = React.useState(false)
+  const formRef = React.useRef<HTMLFormElement>(null)
+  const action = editing ? updateTaskAction : createTaskAction
+
+  async function handleAction(formData: FormData) {
+    await action(formData)
+    if (!editing) {
+      formRef.current?.reset()
+    }
+    setOpen(false)
+  }
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger
         render={
           <Button size={editing ? "icon-sm" : "default"} variant={editing ? "ghost" : "outline"} />
@@ -37,8 +49,9 @@ export function TaskFormDialog({ task }: { task?: TaskRow }) {
           <DialogTitle>{editing ? "Edit task" : "Create task"}</DialogTitle>
         </DialogHeader>
         <form
-          action={editing ? updateTaskAction : createTaskAction}
+          action={handleAction}
           className="space-y-4"
+          ref={formRef}
         >
           {task ? <input name="id" type="hidden" value={task.id} /> : null}
           <FieldGroup>

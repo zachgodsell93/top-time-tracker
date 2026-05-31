@@ -1,12 +1,11 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import { requireUser } from "@/lib/auth"
 import { parseDurationToSeconds, todayDate } from "@/lib/time"
-import type { TableInsert } from "@/types/database.types"
+import type { TablesInsert } from "@/types/database.types"
 
 type SupabaseServerClient = Awaited<ReturnType<typeof requireUser>>["supabase"]
 
@@ -40,7 +39,7 @@ function isChecked(formData: FormData, name: string) {
 
 async function logActivity(
   supabase: SupabaseServerClient,
-  values: TableInsert<"activity_log">
+  values: TablesInsert<"activity_log">
 ) {
   await supabase.from("activity_log").insert(values)
 }
@@ -344,7 +343,6 @@ export async function createProjectAction(formData: FormData) {
   })
 
   revalidatePath("/projects")
-  redirect(`/projects/${data.id}`)
 }
 
 export async function updateProjectAction(formData: FormData) {
@@ -659,6 +657,118 @@ export async function createTimeEntryAction(formData: FormData) {
     summary: "Created manual time entry",
     user_id: user.id,
   })
+
+  revalidatePath("/dashboard")
+  revalidatePath("/timesheet")
+  revalidatePath("/reports")
+}
+
+export async function setTimesheetCellDurationAction(formData: FormData) {
+  const { supabase, user } = await requireUser()
+  const values = z
+    .object({
+      duration: z.string().trim(),
+      project_id: z.string().uuid(),
+      spent_date: z.string().trim().min(1),
+      task_id: z.string().uuid(),
+    })
+    .parse(Object.fromEntries(formData))
+  const seconds = values.duration ? parseDurationToSeconds(values.duration) : 0
+
+  const { data: entries, error: entriesError } = await supabase
+    .from("time_entries")
+    .select("id,is_billable,hourly_rate_snapshot,is_running,locked")
+    .eq("user_id", user.id)
+    .eq("project_id", values.project_id)
+    .eq("task_id", values.task_id)
+    .eq("spent_date", values.spent_date)
+    .order("created_at")
+
+  if (entriesError) {
+    throw new Error(entriesError.message)
+  }
+
+  if (entries?.some((entry) => entry.locked || entry.is_running)) {
+    throw new Error("This cell has a locked or running entry and cannot be edited inline")
+  }
+
+  const existing = entries ?? []
+  const [primaryEntry, ...extraEntries] = existing
+
+  if (!seconds) {
+    if (existing.length) {
+      const { error } = await supabase
+        .from("time_entries")
+        .delete()
+        .eq("user_id", user.id)
+        .in(
+          "id",
+          existing.map((entry) => entry.id)
+        )
+
+      if (error) {
+        throw new Error(error.message)
+      }
+    }
+  } else if (primaryEntry) {
+    const { error } = await supabase
+      .from("time_entries")
+      .update({ seconds })
+      .eq("id", primaryEntry.id)
+      .eq("user_id", user.id)
+
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    if (extraEntries.length) {
+      const { error: deleteError } = await supabase
+        .from("time_entries")
+        .delete()
+        .eq("user_id", user.id)
+        .in(
+          "id",
+          extraEntries.map((entry) => entry.id)
+        )
+
+      if (deleteError) {
+        throw new Error(deleteError.message)
+      }
+    }
+  } else {
+    const defaults = await resolveEntryDefaults(
+      supabase,
+      user.id,
+      values.project_id,
+      values.task_id
+    )
+
+    const { data, error } = await supabase
+      .from("time_entries")
+      .insert({
+        hourly_rate_snapshot: defaults.hourlyRate,
+        is_billable: defaults.isBillable,
+        project_id: values.project_id,
+        seconds,
+        spent_date: values.spent_date,
+        task_id: values.task_id,
+        user_id: user.id,
+      })
+      .select("id")
+      .single()
+
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    await logActivity(supabase, {
+      action: "created",
+      entity_id: data.id,
+      entity_type: "time_entry",
+      summary: "Created timesheet cell entry",
+      user_id: user.id,
+    })
+  }
 
   revalidatePath("/dashboard")
   revalidatePath("/timesheet")

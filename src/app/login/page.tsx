@@ -29,8 +29,9 @@ export default async function LoginPage({
             <Alert variant="destructive">
               <AlertTitle>Supabase env missing</AlertTitle>
               <AlertDescription>
-                Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY
-                to .env.local before signing in.
+                Add NEXT_PUBLIC_SUPABASE_URL and
+                NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY to .env.local before
+                signing in.
               </AlertDescription>
             </Alert>
           ) : null}

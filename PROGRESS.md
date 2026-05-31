@@ -84,4 +84,7 @@
 - [x] `npm run build`
 - [x] `npm --prefix extension run build`
 - [x] Supabase migration SQL validated against a temporary local Postgres cluster with Supabase auth/storage/vault stubs
-- [ ] Supabase migration applied against a real linked project
+- [x] Supabase migration applied against a real linked project
+- [x] Generated Supabase types synced from the linked project
+- [x] Vault helper smoke-tested through service-role-only RPC
+- [x] Cloudflare Worker deployed through OpenNext

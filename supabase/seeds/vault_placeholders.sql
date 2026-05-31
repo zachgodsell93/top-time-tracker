@@ -1,5 +1,5 @@
 -- Optional local seed for Supabase Vault placeholders.
--- Do not put NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, or
+-- Do not source NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, or
 -- SUPABASE_SERVICE_ROLE_KEY here; those are bootstrap credentials.
 select vault.create_secret(
   'replace-me',

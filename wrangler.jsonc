@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tempo-time-tracker",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-05-31",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "account_id": "5f6b0c8c7664e229aacb879d2f8cdd7c",
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "tempo-time-tracker"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://jhxeynzljhjbeiqdoync.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ftufj90wB3VnmN5-MWSwjg_gO3F5kme"
+  }
+}

@@ -1,5 +1,6 @@
 "use client"
 
+import * as React from "react"
 import { Pencil, Plus } from "lucide-react"
 
 import { createClientAction, updateClientAction } from "@/app/actions/workspace"
@@ -18,9 +19,20 @@ import type { ClientRow } from "@/lib/workspace"
 
 export function ClientFormDialog({ client }: { client?: ClientRow }) {
   const editing = Boolean(client)
+  const [open, setOpen] = React.useState(false)
+  const formRef = React.useRef<HTMLFormElement>(null)
+  const action = editing ? updateClientAction : createClientAction
+
+  async function handleAction(formData: FormData) {
+    await action(formData)
+    if (!editing) {
+      formRef.current?.reset()
+    }
+    setOpen(false)
+  }
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger
         render={
           <Button size={editing ? "icon-sm" : "default"} variant={editing ? "ghost" : "default"} />
@@ -36,8 +48,9 @@ export function ClientFormDialog({ client }: { client?: ClientRow }) {
           <DialogTitle>{editing ? "Edit client" : "Create client"}</DialogTitle>
         </DialogHeader>
         <form
-          action={editing ? updateClientAction : createClientAction}
+          action={handleAction}
           className="space-y-4"
+          ref={formRef}
         >
           {client ? <input name="id" type="hidden" value={client.id} /> : null}
           <FieldGroup>

@@ -1,8 +1,12 @@
-import { Download } from "lucide-react"
+import Link from "next/link"
+import { headers } from "next/headers"
+import { Download, Link2 } from "lucide-react"
 
+import { createReportShareAction } from "@/app/actions/reports"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -25,6 +29,7 @@ import {
   buildReportRows,
   filterEntries,
   filterExpenses,
+  parseSharedReportOptions,
   parseReportFilters,
   reportTotals,
 } from "@/lib/reports"
@@ -37,6 +42,7 @@ import {
   type TaskRow,
   type TimeEntryRow,
 } from "@/lib/workspace"
+import type { Tables } from "@/types/database.types"
 
 export default async function ReportsPage({
   searchParams,
@@ -44,11 +50,13 @@ export default async function ReportsPage({
   searchParams: Promise<Record<string, string | undefined>>
 }) {
   const params = await searchParams
+  const requestHeaders = await headers()
   const urlParams = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
     if (value) urlParams.set(key, value)
   })
   const filters = parseReportFilters(urlParams)
+  const shareToken = params.share
   const { profile, supabase, user } = await requireUser()
   const [
     { data: clientsData },
@@ -56,6 +64,7 @@ export default async function ReportsPage({
     { data: tasksData },
     { data: entriesData },
     { data: expensesData },
+    { data: sharesData },
   ] = await Promise.all([
     supabase.from("clients").select("*").eq("user_id", user.id).order("name"),
     supabase
@@ -78,11 +87,19 @@ export default async function ReportsPage({
       .gte("spent_date", filters.from)
       .lte("spent_date", filters.to)
       .order("spent_date"),
+    supabase
+      .from("report_shares")
+      .select("*")
+      .eq("user_id", user.id)
+      .is("revoked_at", null)
+      .order("created_at", { ascending: false })
+      .limit(8),
   ])
 
   const clients = (clientsData ?? []) as ClientRow[]
   const projects = (projectsData ?? []) as ProjectRow[]
   const tasks = (tasksData ?? []) as TaskRow[]
+  const shares = (sharesData ?? []) as Tables<"report_shares">[]
   const filteredEntries = filterEntries((entriesData ?? []) as TimeEntryRow[], filters)
   const filteredExpenses = filterExpenses(
     (expensesData ?? []) as ExpenseRow[],
@@ -91,6 +108,18 @@ export default async function ReportsPage({
   const rows = buildReportRows(filteredEntries, profile, filters.group_by)
   const totals = reportTotals(filteredEntries, profile, filteredExpenses)
   const query = new URLSearchParams(filters).toString()
+  const host =
+    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? ""
+  const protocol =
+    requestHeaders.get("x-forwarded-proto") ??
+    (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https")
+  const origin = host ? `${protocol}://${host}` : ""
+  const createdShare = shareToken
+    ? shares.find((share) => share.token === shareToken)
+    : null
+  const shareUrl = createdShare
+    ? `${origin}/share/reports/${createdShare.token}`
+    : null
 
   return (
     <div className="space-y-6">
@@ -199,12 +228,93 @@ export default async function ReportsPage({
                 </SelectContent>
               </Select>
             </Field>
+            <Field>
+              <FieldLabel>Share name</FieldLabel>
+              <Input defaultValue="Client report" name="share_name" />
+            </Field>
+            <Field>
+              <FieldLabel>Shared hours</FieldLabel>
+              <Select defaultValue="rounded" name="hours_mode">
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="start">
+                  <SelectItem value="rounded">Rounded total</SelectItem>
+                  <SelectItem value="raw">Raw total</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field className="justify-end pb-1" orientation="horizontal">
+              <Checkbox defaultChecked name="include_amounts" />
+              <FieldLabel>Amounts</FieldLabel>
+            </Field>
+            <Field className="justify-end pb-1" orientation="horizontal">
+              <Checkbox defaultChecked name="include_expenses" />
+              <FieldLabel>Expenses</FieldLabel>
+            </Field>
             <div className="flex items-end">
               <Button type="submit">Apply</Button>
+            </div>
+            <div className="flex items-end">
+              <Button formAction={createReportShareAction} type="submit" variant="secondary">
+                <Link2 className="size-4" />
+                Create link
+              </Button>
             </div>
           </form>
         </CardContent>
       </Card>
+
+      {createdShare && shareUrl ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Report link created</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <a className="break-all text-sm text-primary underline" href={shareUrl}>
+              {shareUrl}
+            </a>
+            <Button render={<Link href={`/share/reports/${createdShare.token}`} />} variant="outline">
+              Open
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {shares.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Shared report links</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3">
+              {shares.map((share) => {
+                const options = parseSharedReportOptions(share.options)
+                const url = `${origin}/share/reports/${share.token}`
+
+                return (
+                  <div
+                    className="flex flex-col justify-between gap-2 rounded-lg border p-3 sm:flex-row sm:items-center"
+                    key={share.id}
+                  >
+                    <div>
+                      <p className="font-medium">{share.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {options.hours_mode === "rounded" ? "Rounded hours" : "Raw hours"}
+                        {options.include_amounts ? " · amounts" : ""}
+                        {options.include_expenses ? " · expenses" : ""}
+                      </p>
+                    </div>
+                    <a className="break-all text-sm text-primary underline" href={url}>
+                      {url}
+                    </a>
+                  </div>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <section className="grid gap-4 md:grid-cols-4">
         <Card>

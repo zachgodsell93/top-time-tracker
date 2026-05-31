@@ -2,16 +2,9 @@ import Link from "next/link"
 import { addDays, format } from "date-fns"
 
 import { ManualEntryDialog } from "@/components/forms/manual-entry-dialog"
+import { TimesheetCellForm } from "@/components/timesheet/timesheet-cell-form"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import {
   Table,
   TableBody,
@@ -203,56 +196,12 @@ export default async function TimesheetPage({
 
                       return (
                         <TableCell className="text-right" key={dayKey}>
-                          <Sheet>
-                            <SheetTrigger render={<Button size="sm" variant="ghost" />}>
-                              {total ? formatDuration(total) : "-"}
-                            </SheetTrigger>
-                            <SheetContent className="sm:max-w-xl">
-                              <SheetHeader>
-                                <SheetTitle>
-                                  {row.task.name} on {format(day, "MMM d")}
-                                </SheetTitle>
-                                <SheetDescription>
-                                  {projectLabel(row.project)}
-                                </SheetDescription>
-                              </SheetHeader>
-                              <div className="space-y-3 p-4">
-                                <ManualEntryDialog
-                                  defaultDate={dayKey}
-                                  projects={projectOptions}
-                                  tasks={taskOptions}
-                                  triggerLabel="Add entry"
-                                />
-                                {cellEntries.map((entry) => (
-                                  <div
-                                    className="flex items-center justify-between rounded-lg border p-3"
-                                    key={entry.id}
-                                  >
-                                    <div>
-                                      <p className="font-medium">
-                                        {formatDuration(
-                                          entryRoundedSeconds(entry, profile)
-                                        )}
-                                      </p>
-                                      <p className="text-sm text-muted-foreground">
-                                        {entry.notes || "No notes"}
-                                      </p>
-                                    </div>
-                                    <ManualEntryDialog
-                                      entry={entry}
-                                      projects={projectOptions}
-                                      tasks={taskOptions}
-                                    />
-                                  </div>
-                                ))}
-                                {!cellEntries.length ? (
-                                  <p className="text-sm text-muted-foreground">
-                                    No entries for this cell yet.
-                                  </p>
-                                ) : null}
-                              </div>
-                            </SheetContent>
-                          </Sheet>
+                          <TimesheetCellForm
+                            day={dayKey}
+                            projectId={row.project.id}
+                            taskId={row.task.id}
+                            totalSeconds={total}
+                          />
                         </TableCell>
                       )
                     })}

@@ -12,6 +12,7 @@ import { roundSeconds, secondsToHours, type RoundingSettings } from "@/lib/time"
 import type { Tables } from "@/types/database.types"
 
 export type ReportGroupBy = "client" | "project" | "task" | "day"
+export type SharedReportHoursMode = "rounded" | "raw"
 
 export type ReportFilters = {
   billable: "all" | "billable" | "non_billable"
@@ -23,6 +24,12 @@ export type ReportFilters = {
   to: string
 }
 
+export type SharedReportOptions = {
+  hours_mode: SharedReportHoursMode
+  include_amounts: boolean
+  include_expenses: boolean
+}
+
 export type ReportRow = {
   amountCents: number
   billableSeconds: number
@@ -32,6 +39,16 @@ export type ReportRow = {
   rawSeconds: number
   roundedSeconds: number
 }
+
+export const reportFilterKeys = [
+  "billable",
+  "client_id",
+  "from",
+  "group_by",
+  "project_id",
+  "task_id",
+  "to",
+] as const
 
 export function parseReportFilters(searchParams: URLSearchParams): ReportFilters {
   const today = format(new Date(), "yyyy-MM-dd")
@@ -54,6 +71,57 @@ export function parseReportFilters(searchParams: URLSearchParams): ReportFilters
     project_id: searchParams.get("project_id") ?? "all",
     task_id: searchParams.get("task_id") ?? "all",
     to: searchParams.get("to") ?? today,
+  }
+}
+
+export function reportFiltersToSearchParams(filters: ReportFilters) {
+  const params = new URLSearchParams()
+
+  reportFilterKeys.forEach((key) => {
+    params.set(key, filters[key])
+  })
+
+  return params
+}
+
+export function reportFiltersToRecord(filters: ReportFilters) {
+  return reportFilterKeys.reduce(
+    (record, key) => ({
+      ...record,
+      [key]: filters[key],
+    }),
+    {} as Record<(typeof reportFilterKeys)[number], string>
+  )
+}
+
+export function parseReportFiltersFromRecord(value: unknown) {
+  const params = new URLSearchParams()
+
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    reportFilterKeys.forEach((key) => {
+      const filterValue = (value as Record<string, unknown>)[key]
+      if (typeof filterValue === "string") {
+        params.set(key, filterValue)
+      }
+    })
+  }
+
+  return parseReportFilters(params)
+}
+
+export function parseSharedReportOptions(value: unknown): SharedReportOptions {
+  const record =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {}
+  const hoursMode = record.hours_mode
+
+  return {
+    hours_mode: hoursMode === "raw" ? "raw" : "rounded",
+    include_amounts:
+      typeof record.include_amounts === "boolean" ? record.include_amounts : true,
+    include_expenses:
+      typeof record.include_expenses === "boolean" ? record.include_expenses : true,
   }
 }
 

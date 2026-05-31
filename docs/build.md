@@ -97,8 +97,8 @@ from `profiles.rounding_increment_minutes` + `rounding_mode`. Never destroy the 
 The goal is to keep application secrets in **Supabase Vault** rather than scattered across
 `.env` files. There is an unavoidable **bootstrapping caveat** — implement it this way:
 
-- **Bootstrap credentials cannot live in Vault** (the app needs them *to reach* Supabase in the
-  first place): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and the
+- **Bootstrap credentials cannot be sourced only from Vault** (the app needs them *to reach* Supabase in the
+  first place): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and the
   server-only `SUPABASE_SERVICE_ROLE_KEY`.
   - **Local dev:** keep these three (and only these) in `.env.local`, git-ignored.
   - **Production:** set these three in the **hosting platform's environment variable UI**
@@ -111,8 +111,8 @@ The goal is to keep application secrets in **Supabase Vault** rather than scatte
   migration/script that inserts the expected secret names into Vault with placeholder values.
 - Add a short `SECRETS.md` explaining this split so future-you isn't confused.
 
-Do **not** attempt to store the Supabase connection keys themselves in Vault — call that out in
-code comments so it isn't "fixed" later.
+The public Supabase URL and publishable key may be mirrored into Vault for Supabase-side jobs or
+operational reference, but do not remove them from application environment variables.
 
 ---
 

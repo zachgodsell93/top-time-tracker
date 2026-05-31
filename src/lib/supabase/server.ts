@@ -6,9 +6,9 @@ import type { Database } from "@/types/database.types"
 
 export async function createClient() {
   const cookieStore = await cookies()
-  const { anonKey, url } = getPublicSupabaseEnv()
+  const { publishableKey, url } = getPublicSupabaseEnv()
 
-  return createServerClient<Database>(url, anonKey, {
+  return createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll() {
         return cookieStore.getAll()

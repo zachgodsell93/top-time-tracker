@@ -48,9 +48,22 @@ export function ProjectFormDialog({
   const [budgetType, setBudgetType] = React.useState<BudgetType>(
     project?.budget_type ?? "none"
   )
+  const [open, setOpen] = React.useState(false)
+  const formRef = React.useRef<HTMLFormElement>(null)
+  const action = editing ? updateProjectAction : createProjectAction
+
+  async function handleAction(formData: FormData) {
+    await action(formData)
+    if (!editing) {
+      formRef.current?.reset()
+      setBillingType("hourly")
+      setBudgetType("none")
+    }
+    setOpen(false)
+  }
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger
         render={
           <Button size={editing ? "icon-sm" : "default"} variant={editing ? "ghost" : "default"} />
@@ -70,8 +83,9 @@ export function ProjectFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form
-          action={editing ? updateProjectAction : createProjectAction}
+          action={handleAction}
           className="space-y-5"
+          ref={formRef}
         >
           {project ? <input name="id" type="hidden" value={project.id} /> : null}
           <FieldGroup>

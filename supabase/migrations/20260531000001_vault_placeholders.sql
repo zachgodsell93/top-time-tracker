@@ -1,7 +1,7 @@
 create extension if not exists supabase_vault with schema vault;
 
 -- Supabase connection bootstrap keys must stay in .env.local / host env vars.
--- They cannot live in Vault because the app needs them before it can reach Supabase.
+-- They can be mirrored to Vault, but the app needs them before it can read Vault.
 do $$
 begin
   if exists (
